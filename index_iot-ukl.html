@@ -1,0 +1,1505 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>AQUA-PULSE • Smart Aquarium Edge-AI</title>
+  <meta name="theme-color" content="#07131d">
+  <style>
+    :root {
+      --bg: #0b0e13;
+      --surface: #12161e;
+      --surface-2: #171c26;
+      --border: #232a36;
+      --border-hi: #343f52;
+      --accent: #0ea5e9;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --crit: #ef4444;
+      --ice: #38bdf8;
+      --ink: #f1f5f9;
+      --sub: #94a3b8;
+      --muted: #64748b;
+      --sans: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+      --mono: ui-monospace, 'SFMono-Regular', 'Consolas', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; overflow: hidden; background: var(--bg); color: var(--ink);
+      font-family: var(--sans); font-size: 13px; -webkit-tap-highlight-color: transparent;
+      -webkit-font-smoothing: antialiased;
+    }
+    .ic { width: 15px; height: 15px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; }
+    .ic-sm { width: 13px; height: 13px; }
+
+    /* ---------- APP SHELL (UNIFIED AMBIENT BACKDROP FOR LIQUID GLASS) ---------- */
+    .app {
+      display: flex; flex-direction: column; height: 100%;
+      background:
+        radial-gradient(520px 320px at 14% 0%, rgba(56, 189, 248, 0.24) 0%, rgba(14, 165, 233, 0.08) 46%, transparent 74%),
+        radial-gradient(480px 320px at 86% 0%, rgba(99, 102, 241, 0.22) 0%, rgba(56, 189, 248, 0.08) 48%, transparent 74%),
+        radial-gradient(420px 360px at 8% 22%, rgba(56, 189, 248, 0.28) 0%, rgba(14, 165, 233, 0.09) 45%, transparent 72%),
+        radial-gradient(380px 380px at 12% 86%, rgba(16, 185, 129, 0.22) 0%, rgba(6, 182, 212, 0.08) 48%, transparent 74%),
+        radial-gradient(440px 380px at 92% 24%, rgba(56, 189, 248, 0.26) 0%, rgba(99, 102, 241, 0.14) 48%, transparent 74%),
+        radial-gradient(400px 360px at 88% 86%, rgba(14, 165, 233, 0.24) 0%, rgba(30, 64, 175, 0.12) 48%, transparent 74%),
+        #070b12;
+    }
+
+    /* ---------- APPLE LIQUID GLASS TOPBAR ---------- */
+    .topbar {
+      flex-shrink: 0; z-index: 10; height: 52px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 0 14px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(12, 20, 34, 0.56) 100%);
+      backdrop-filter: blur(26px) saturate(185%) brightness(1.05);
+      -webkit-backdrop-filter: blur(26px) saturate(185%) brightness(1.05);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.30), inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .brand-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; font-size: 14px; letter-spacing: -0.01em; color: #ffffff; }
+    .brand .ic { color: #38bdf8; width: 17px; height: 17px; filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.45)); }
+    .sep { width: 1px; height: 16px; background: rgba(255, 255, 255, 0.16); }
+
+    .status-wrap { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: rgba(226, 232, 240, 0.80); white-space: nowrap; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+    .dot.on { background: var(--ok); box-shadow: 0 0 8px rgba(16, 185, 129, 0.75); }
+    .dot.off { background: var(--crit); box-shadow: 0 0 8px rgba(239, 68, 68, 0.75); }
+    .dot.demo { background: var(--warn); box-shadow: 0 0 8px rgba(245, 158, 11, 0.75); }
+    .conn-txt b { color: #ffffff; font-weight: 600; }
+
+    .leds {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    }
+    .led { width: 7px; height: 7px; border-radius: 50%; opacity: 0.22; transition: opacity 0.2s ease, box-shadow 0.2s ease; }
+    .led.g { background: var(--ok); }
+    .led.y { background: var(--warn); }
+    .led.r { background: var(--crit); }
+    .led.on { opacity: 1; }
+    .led.g.on { box-shadow: 0 0 8px rgba(16, 185, 129, 0.85); }
+    .led.y.on { box-shadow: 0 0 8px rgba(245, 158, 11, 0.85); }
+    .led.r.on { box-shadow: 0 0 8px rgba(239, 68, 68, 0.85); }
+
+    .actions { display: flex; align-items: center; gap: 7px; flex-wrap: nowrap; }
+    .btn-sm {
+      height: 32px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.075);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      color: rgba(226, 232, 240, 0.84);
+      font: 600 12px var(--sans); cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+      touch-action: manipulation; white-space: nowrap;
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .btn-sm:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+    .btn-sm.active {
+      color: #ffffff;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.11) 100%);
+      border-color: rgba(255, 255, 255, 0.34);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.38);
+    }
+    .btn-sm.demo-on {
+      color: #fef3c7;
+      border-color: rgba(251, 191, 36, 0.55);
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.36) 0%, rgba(180, 83, 9, 0.26) 100%);
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.24), inset 0 1px 0 rgba(254, 243, 199, 0.38);
+    }
+
+    .btn-feed {
+      height: 32px; padding: 0 14px; border-radius: 999px;
+      border: 1px solid rgba(186, 230, 253, 0.52);
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.52) 0%, rgba(14, 165, 233, 0.38) 100%);
+      box-shadow: 0 6px 18px rgba(14, 165, 233, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.50);
+      color: #ffffff;
+      font: 600 12px var(--sans); cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+      touch-action: manipulation; white-space: nowrap;
+      transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
+    }
+    .btn-feed:hover {
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.68) 0%, rgba(14, 165, 233, 0.50) 100%);
+      border-color: rgba(224, 242, 254, 0.72);
+      box-shadow: 0 8px 22px rgba(14, 165, 233, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.62);
+      transform: translateY(-1px);
+    }
+    .btn-feed:active { transform: translateY(0); }
+    .btn-feed:disabled { opacity: 0.55; cursor: wait; }
+
+    /* ---------- 3-COLUMN WORKSPACE ---------- */
+    .workspace {
+      position: relative;
+      flex: 1; min-height: 0;
+      display: grid; grid-template-columns: 284px 1fr 306px; gap: 12px;
+      padding: 12px;
+    }
+    .workspace.no-left { grid-template-columns: 1fr 306px; }
+    .workspace.no-right { grid-template-columns: 284px 1fr; }
+    .workspace.no-left.no-right { grid-template-columns: 1fr; }
+
+    /* ---------- APPLE LIQUID GLASS SIDEBARS ---------- */
+    .side-panel {
+      position: relative;
+      background:
+        radial-gradient(120% 55% at 15% 0%, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.03) 55%, transparent 100%),
+        linear-gradient(162deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.045) 38%, rgba(12, 20, 34, 0.42) 100%);
+      backdrop-filter: blur(28px) saturate(190%) brightness(1.06);
+      -webkit-backdrop-filter: blur(28px) saturate(190%) brightness(1.06);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 22px;
+      box-shadow:
+        0 20px 48px rgba(0, 0, 0, 0.48),
+        0 2px 10px rgba(0, 0, 0, 0.24),
+        inset 0 1px 0 rgba(255, 255, 255, 0.46),
+        inset 1px 0 0 rgba(255, 255, 255, 0.18),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.09);
+      overflow: hidden;
+      display: flex; flex-direction: column;
+    }
+    .side-panel.hidden { display: none; }
+
+    .panel-body {
+      flex: 1; min-height: 0;
+      overflow-y: auto; -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+    }
+    .panel-body::-webkit-scrollbar { width: 4px; }
+    .panel-body::-webkit-scrollbar-track { background: transparent; margin: 10px 0; }
+    .panel-body::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.22); border-radius: 999px; }
+    .panel-body::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.38); }
+
+    .stage {
+      position: relative; min-width: 0; min-height: 0;
+      background: #080c12;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow:
+        0 20px 48px rgba(0, 0, 0, 0.48),
+        inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    }
+    #tank { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+    /* ---------- ALERT STRIP (LIQUID GLASS PILLS) ---------- */
+    .alerts {
+      position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 5;
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+      max-width: calc(100% - 24px); pointer-events: none;
+    }
+    .alert {
+      display: inline-flex; align-items: center; gap: 6px;
+      font: 600 11.5px var(--sans); padding: 5px 12px; border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(10, 18, 30, 0.62) 100%);
+      backdrop-filter: blur(18px) saturate(180%);
+      -webkit-backdrop-filter: blur(18px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+      color: #ffffff;
+      white-space: nowrap;
+    }
+    .alert i { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .alert.crit i { background: var(--crit); box-shadow: 0 0 8px rgba(239, 68, 68, 0.85); }
+    .alert.warn i { background: var(--warn); box-shadow: 0 0 8px rgba(245, 158, 11, 0.85); }
+    .alert.ice  i { background: var(--ice); box-shadow: 0 0 8px rgba(56, 189, 248, 0.85); }
+    .alert.info i { background: var(--accent); box-shadow: 0 0 8px rgba(14, 165, 233, 0.85); }
+
+    /* ---------- GLASS PANEL HEADER & CLOSE ---------- */
+    .panel-head {
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 13px 14px 12px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.02) 100%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .panel-title { font: 600 13.5px var(--sans); color: #ffffff; letter-spacing: -0.01em; display: flex; align-items: center; gap: 7px; }
+    .panel-title .ic { color: rgba(224, 242, 254, 0.92); }
+    .panel-sub { font: 500 10.5px var(--mono); color: rgba(203, 213, 225, 0.72); margin-top: 2px; line-height: 1.35; }
+    .btn-x {
+      width: 28px; height: 28px; border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      color: rgba(226, 232, 240, 0.85); cursor: pointer;
+      display: grid; place-items: center; flex-shrink: 0; touch-action: manipulation;
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+    }
+    .btn-x:hover {
+      background: rgba(255, 255, 255, 0.18);
+      border-color: rgba(255, 255, 255, 0.34);
+      color: #ffffff;
+      transform: scale(1.04);
+    }
+
+    /* ---------- SENSOR CARDS (KIRI - LIQUID GLASS) ---------- */
+    .sensors { display: flex; flex-direction: column; gap: 10px; padding: 11px; }
+    .scard {
+      padding: 13px 14px;
+      border-radius: 16px;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.045) 58%, rgba(255, 255, 255, 0.02) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.17);
+      box-shadow:
+        0 8px 22px rgba(0, 0, 0, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.34),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+    }
+    .scard:hover {
+      border-color: rgba(255, 255, 255, 0.28);
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.06) 58%, rgba(255, 255, 255, 0.03) 100%);
+    }
+    .s-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .s-lbl { display: inline-flex; align-items: center; gap: 6px; font: 600 12px var(--sans); color: rgba(226, 232, 240, 0.88); }
+    .s-lbl .ic { color: rgba(186, 230, 253, 0.85); }
+    .s-val { font: 700 18px var(--mono); font-variant-numeric: tabular-nums; color: #ffffff; letter-spacing: -0.02em; }
+    .s-val small { font-size: 11px; font-weight: 500; color: rgba(203, 213, 225, 0.72); margin-left: 2px; }
+    .s-bot { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 8px; }
+    .s-st { font: 600 11.5px var(--sans); }
+    .s-meta { font: 500 10.5px var(--mono); color: rgba(203, 213, 225, 0.68); font-variant-numeric: tabular-nums; }
+
+    /* Glass Progress bar */
+    .track {
+      height: 6px;
+      background: rgba(255, 255, 255, 0.10);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.38);
+      border-radius: 999px; overflow: hidden; margin-top: 9px;
+    }
+    .fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #0ea5e9);
+      border-radius: 999px; transition: width 0.35s ease;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.55);
+    }
+    .fill.ok { background: linear-gradient(90deg, #34d399, #10b981); box-shadow: 0 0 10px rgba(16, 185, 129, 0.50); }
+    .fill.warn { background: linear-gradient(90deg, #fbbf24, #f59e0b); box-shadow: 0 0 10px rgba(245, 158, 11, 0.50); }
+    .fill.crit { background: linear-gradient(90deg, #f87171, #ef4444); box-shadow: 0 0 10px rgba(239, 68, 68, 0.55); }
+    .fill.ice { background: linear-gradient(90deg, #7dd3fc, #38bdf8); box-shadow: 0 0 10px rgba(56, 189, 248, 0.55); }
+
+    /* ---------- AI MODULES (KANAN - LIQUID GLASS) ---------- */
+    .ai-box {
+      margin: 10px 11px 0;
+      padding: 13px 14px;
+      border-radius: 16px;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.045) 58%, rgba(255, 255, 255, 0.02) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.17);
+      box-shadow:
+        0 8px 22px rgba(0, 0, 0, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.34),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+      transition: border-color 0.2s ease;
+    }
+    .ai-box:hover { border-color: rgba(255, 255, 255, 0.26); }
+    .ai-box:last-child { margin-bottom: 11px; }
+    .ai-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .ai-tag { display: inline-flex; align-items: center; gap: 6px; font: 600 12px var(--sans); color: #ffffff; }
+    .ai-tag .ic { color: rgba(186, 230, 253, 0.90); }
+    .ai-badge {
+      font: 600 10.5px var(--mono); padding: 3px 9px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(255, 255, 255, 0.20);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      color: rgba(241, 245, 249, 0.92);
+    }
+    .ai-main { font: 500 12.5px var(--sans); color: #f8fafc; margin-top: 9px; line-height: 1.45; }
+    .ai-sub { font: 500 11px var(--mono); color: rgba(203, 213, 225, 0.72); margin-top: 8px; line-height: 1.4; }
+    .ai-row { display: flex; justify-content: space-between; font: 500 11px var(--mono); color: rgba(226, 232, 240, 0.85); margin-top: 9px; font-variant-numeric: tabular-nums; }
+    .adv-item {
+      margin-top: 9px; padding: 8px 10px; border-radius: 12px;
+      background: rgba(7, 14, 26, 0.36);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+    .adv-lbl { font: 600 10px var(--sans); color: rgba(186, 230, 253, 0.78); text-transform: uppercase; letter-spacing: 0.05em; }
+    .adv-txt { font: 500 12px var(--sans); color: rgba(248, 250, 252, 0.95); margin-top: 3px; line-height: 1.42; }
+    .trends { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 9px; }
+    .tr-cell {
+      padding: 6px 7px; border-radius: 10px;
+      background: rgba(255, 255, 255, 0.065);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20);
+    }
+    .tr-k { font: 500 10px var(--sans); color: rgba(203, 213, 225, 0.74); }
+    .tr-v { font: 600 11px var(--mono); color: #ffffff; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .btn-ai-feed {
+      margin-top: 11px; width: 100%; height: 36px; border-radius: 12px;
+      border: 1px solid rgba(125, 211, 252, 0.40);
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.28) 0%, rgba(14, 165, 233, 0.16) 100%);
+      box-shadow:
+        0 8px 18px rgba(14, 165, 233, 0.20),
+        inset 0 1px 0 rgba(255, 255, 255, 0.42);
+      color: #ffffff;
+      font: 600 12px var(--sans); cursor: pointer; touch-action: manipulation;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
+    }
+    .btn-ai-feed:hover {
+      border-color: rgba(186, 230, 253, 0.65);
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.40) 0%, rgba(14, 165, 233, 0.26) 100%);
+      box-shadow: 0 10px 22px rgba(14, 165, 233, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      transform: translateY(-1px);
+    }
+    .btn-ai-feed:active { transform: translateY(0); }
+    .btn-ai-feed:disabled { opacity: 0.55; cursor: wait; }
+
+    /* ---------- DEMO BAR (LIQUID GLASS DOCK) ---------- */
+    .demo-bar {
+      position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 6;
+      display: none; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: center;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, rgba(10, 18, 30, 0.62) 100%);
+      backdrop-filter: blur(24px) saturate(190%);
+      -webkit-backdrop-filter: blur(24px) saturate(190%);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 999px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.40);
+      padding: 6px 10px; max-width: calc(100% - 20px);
+    }
+    .demo-bar.open { display: flex; }
+    .demo-bar span { font: 600 11px var(--sans); color: #fcd34d; margin: 0 5px 0 4px; }
+    .demo-bar button.pr {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20);
+      color: rgba(226, 232, 240, 0.88);
+      border-radius: 999px; padding: 5px 10px; font: 600 11px var(--sans); cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .demo-bar button.pr:hover { color: #ffffff; background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.28); }
+    .demo-bar button.pr.sel {
+      border-color: rgba(251, 191, 36, 0.58);
+      color: #fef3c7;
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.42) 0%, rgba(180, 83, 9, 0.30) 100%);
+      box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.40);
+    }
+
+    /* ---------- RESPONSIVE MOBILE & TABLET ---------- */
+    @media (max-width: 900px) {
+      html, body { height: auto; min-height: 100%; overflow-y: auto; }
+      .app { height: auto; min-height: 100vh; }
+      .topbar { position: sticky; top: 0; padding: 0 10px; }
+      .sep, .conn-txt { display: none; }
+      .btn-sm .lbl { display: none; }
+      .workspace,
+      .workspace.no-left,
+      .workspace.no-right,
+      .workspace.no-left.no-right {
+        display: flex; flex-direction: column; gap: 10px; padding: 10px;
+      }
+      .stage { order: 1; height: 44vh; min-height: 250px; max-height: 360px; }
+      #panel-right { order: 2; }
+      #panel-left { order: 3; }
+      .panel-body { overflow-y: visible; }
+      .demo-bar { border-radius: 18px; }
+    }
+  </style>
+</head>
+<body>
+<!-- Lucide Vector Icons Sprite (lucide.dev) -->
+<svg style="display:none" aria-hidden="true">
+  <symbol id="ic-waves" viewBox="0 0 24 24"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></symbol>
+  <symbol id="ic-droplet" viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></symbol>
+  <symbol id="ic-thermometer" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></symbol>
+  <symbol id="ic-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol>
+  <symbol id="ic-cpu" viewBox="0 0 24 24"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/></symbol>
+  <symbol id="ic-filter" viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></symbol>
+  <symbol id="ic-panel-left" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></symbol>
+  <symbol id="ic-panel-right" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></symbol>
+  <symbol id="ic-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+  <symbol id="ic-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="ic-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+  <symbol id="ic-activity" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></symbol>
+  <symbol id="ic-trending" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></symbol>
+</svg>
+
+<div class="app">
+  <!-- ===== TOP BAR ===== -->
+  <header class="topbar">
+    <div class="brand-group">
+      <div class="brand">
+        <svg class="ic"><use href="#ic-waves"/></svg>
+        <span>AquaPulse</span>
+      </div>
+      <span class="sep"></span>
+      <div class="status-wrap">
+        <span class="dot" id="conn-dot"></span>
+        <span class="conn-txt" id="conn-txt">Menghubungkan...</span>
+      </div>
+      <span class="leds" title="Status LED ESP32 (GPIO 14 / 12 / 13)">
+        <i class="led g" id="led-g"></i>
+        <i class="led y" id="led-y"></i>
+        <i class="led r" id="led-r"></i>
+      </span>
+    </div>
+
+    <div class="actions">
+      <button class="btn-feed" id="btn-feed" type="button">
+        <svg class="ic ic-sm"><use href="#ic-send"/></svg>
+        <span id="btn-feed-lbl">Beri Pakan</span>
+      </button>
+      <button class="btn-sm active" id="btn-left" type="button" title="Tampilkan/Tutup Detail Sensor">
+        <svg class="ic"><use href="#ic-panel-left"/></svg>
+        <span class="lbl">Sensor</span>
+      </button>
+      <button class="btn-sm active" id="btn-right" type="button" title="Tampilkan/Tutup Panel Edge-AI">
+        <svg class="ic"><use href="#ic-panel-right"/></svg>
+        <span class="lbl">Edge-AI</span>
+      </button>
+      <button class="btn-sm" id="btn-demo" type="button" title="Mode Simulasi Offline">
+        <svg class="ic ic-sm"><use href="#ic-play"/></svg>
+        <span class="lbl">Demo</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===== 3-COLUMN WORKSPACE ===== -->
+  <div class="workspace" id="workspace">
+    <!-- KIRI: DETAIL SENSOR -->
+    <aside class="side-panel" id="panel-left">
+      <div class="panel-head">
+        <div>
+          <div class="panel-title">
+            <svg class="ic"><use href="#ic-activity"/></svg>
+            <span>Detail Sensor</span>
+          </div>
+          <div class="panel-sub" id="v-link">Menghubungkan ke ESP32...</div>
+        </div>
+        <button class="btn-x" id="btn-close-left" type="button" aria-label="Tutup detail" title="Tutup panel">
+          <svg class="ic"><use href="#ic-x"/></svg>
+        </button>
+      </div>
+
+      <div class="panel-body">
+        <div class="sensors">
+          <div class="scard">
+            <div class="s-top">
+              <span class="s-lbl"><svg class="ic ic-sm"><use href="#ic-waves"/></svg> Ketinggian Air</span>
+              <span class="s-val"><span id="v-level">--</span><small>%</small></span>
+            </div>
+            <div class="track"><div class="fill" id="b-level"></div></div>
+            <div class="s-bot">
+              <span class="s-st" id="v-wstatus">--</span>
+              <span class="s-meta" id="v-dist">HC-SR04 • -- cm</span>
+            </div>
+          </div>
+
+          <div class="scard">
+            <div class="s-top">
+              <span class="s-lbl"><svg class="ic ic-sm"><use href="#ic-droplet"/></svg> Kejernihan</span>
+              <span class="s-val"><span id="v-clarity">--</span><small>%</small></span>
+            </div>
+            <div class="track"><div class="fill" id="b-clarity"></div></div>
+            <div class="s-bot">
+              <span class="s-st" id="v-kondisi">--</span>
+              <span class="s-meta" id="v-turb">ADC --</span>
+            </div>
+          </div>
+
+          <div class="scard">
+            <div class="s-top">
+              <span class="s-lbl"><svg class="ic ic-sm"><use href="#ic-thermometer"/></svg> Suhu Air</span>
+              <span class="s-val"><span id="v-temp">--</span><small>°C</small></span>
+            </div>
+            <div class="track"><div class="fill ok" id="b-temp"></div></div>
+            <div class="s-bot">
+              <span class="s-st" id="v-tstatus">--</span>
+              <span class="s-meta">DS18B20 • GPIO4</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- TENGAH: AKUARIUM -->
+    <main class="stage" id="stage">
+      <canvas id="tank" aria-label="Simulasi akuarium IoT real-time"></canvas>
+      <div class="alerts" id="alerts"></div>
+
+      <div class="demo-bar" id="demo-bar">
+        <span>Demo</span>
+        <button class="pr sel" data-preset="normal" type="button">Normal</button>
+        <button class="pr" data-preset="panas" type="button">Panas</button>
+        <button class="pr" data-preset="keruh" type="button">Keruh</button>
+        <button class="pr" data-preset="surut" type="button">Surut</button>
+        <button class="pr" data-preset="filter" type="button">Filter</button>
+        <button class="pr" data-preset="dingin" type="button">Dingin</button>
+        <button class="btn-x" id="btn-close-demo" type="button" aria-label="Tutup demo" title="Keluar Mode Demo">
+          <svg class="ic ic-sm"><use href="#ic-x"/></svg>
+        </button>
+      </div>
+    </main>
+
+    <!-- KANAN: EDGE-AI -->
+    <aside class="side-panel" id="panel-right">
+      <div class="panel-head">
+        <div>
+          <div class="panel-title">
+            <svg class="ic"><use href="#ic-cpu"/></svg>
+            <span>Edge-AI</span>
+          </div>
+          <div class="panel-sub">Hybrid Advisor &amp; Forecasting 2–3 Jam</div>
+        </div>
+        <button class="btn-x" id="btn-close-right" type="button" aria-label="Tutup AI" title="Tutup panel">
+          <svg class="ic"><use href="#ic-x"/></svg>
+        </button>
+      </div>
+
+      <div class="panel-body">
+        <div class="ai-box" id="box-advisor">
+          <div class="ai-top">
+            <span class="ai-tag"><svg class="ic ic-sm"><use href="#ic-trending"/></svg> Proyeksi 2–3 Jam</span>
+            <span class="ai-badge" id="v-eco-score">Skor --/100</span>
+          </div>
+          <div class="track"><div class="fill ok" id="b-eco"></div></div>
+
+          <div class="adv-item">
+            <div class="adv-lbl">Saran Pakan</div>
+            <div class="adv-txt" id="v-adv-feed">Menunggu analisis multi-sensor...</div>
+          </div>
+          <div class="adv-item">
+            <div class="adv-lbl">Proyeksi Risiko</div>
+            <div class="adv-txt" id="v-adv-forecast">Memantau tren jangka pendek...</div>
+          </div>
+
+          <div class="trends">
+            <div class="tr-cell"><div class="tr-k">Tren Suhu</div><div class="tr-v" id="v-tr-temp">0.00 °C/j</div></div>
+            <div class="tr-cell"><div class="tr-k">Tren Keruh</div><div class="tr-v" id="v-tr-turb">0 ADC/j</div></div>
+            <div class="tr-cell"><div class="tr-k">Tren Air</div><div class="tr-v" id="v-tr-water">0.0 %/j</div></div>
+          </div>
+        </div>
+
+        <div class="ai-box" id="box-feed">
+          <div class="ai-top">
+            <span class="ai-tag"><svg class="ic ic-sm"><use href="#ic-gauge"/></svg> Smart Feeding</span>
+            <span class="ai-badge" id="v-feed-state">IDLE</span>
+          </div>
+          <div class="ai-main" id="v-feed-inf">Menunggu telemetri...</div>
+          <div class="ai-row"><span>Residu Pakan (AUC)</span><span id="v-residue">0.0%</span></div>
+          <div class="track"><div class="fill ok" id="b-residue"></div></div>
+          <div class="ai-sub" id="v-feed-last">Evaluasi terakhir: --</div>
+          <button class="btn-ai-feed" id="btn-feed-ai" type="button">
+            <svg class="ic ic-sm"><use href="#ic-send"/></svg>
+            <span>Beri Pakan Sekarang</span>
+          </button>
+        </div>
+
+        <div class="ai-box" id="box-filt">
+          <div class="ai-top">
+            <span class="ai-tag"><svg class="ic ic-sm"><use href="#ic-filter"/></svg> Predictive Filter</span>
+            <span class="ai-badge" id="v-filt-rul">RUL --</span>
+          </div>
+          <div class="ai-main" id="v-filt-alert">Mengevaluasi filtrasi...</div>
+          <div class="ai-row"><span>Filter Health</span><span id="v-health">--%</span></div>
+          <div class="track"><div class="fill ok" id="b-health"></div></div>
+          <div class="ai-sub" id="v-filt-meta">Baseline: -- ADC</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+'use strict';
+var $ = function (id) { return document.getElementById(id); };
+var TAU = Math.PI * 2;
+function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+function lerp(a, b, k) { return a + (b - a) * k; }
+function rand(a, b) { return a + Math.random() * (b - a); }
+function num(v, d) { var n = Number(v); return (v === null || v === undefined || v === '' || isNaN(n)) ? d : n; }
+function str(v, d) { return (v === null || v === undefined || v === '') ? d : String(v); }
+function esc(v) { return String(v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+/* =============================================================================
+   1. ENDPOINT & FETCH (ANTI-FREEZE)
+============================================================================= */
+var DEFAULT_ESP = 'http://192.168.4.1', LS_KEY = 'aquapulse_esp_base';
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
+function isLocalOrigin() {
+  var p = location.protocol, h = location.hostname;
+  return p === 'file:' || h === '' || h === 'localhost' || h === '127.0.0.1' || h === '::1';
+}
+function isServedByDevice() {
+  return !isLocalOrigin() && (location.protocol === 'http:' || location.protocol === 'https:') && (location.port === '' || location.port === '80');
+}
+function normalizeBase(v) {
+  v = (v || '').trim(); if (!v) return '';
+  if (!/^https?:\/\//i.test(v)) v = 'http://' + v;
+  return v.replace(/\/+$/, '');
+}
+function detectBase() {
+  if (isServedByDevice()) return '';
+  var s = lsGet(LS_KEY);
+  if (s === '__relative__') return '';
+  return normalizeBase(s || '') || DEFAULT_ESP;
+}
+var ESP_BASE_URL = detectBase();
+function api(path) { return ESP_BASE_URL + path; }
+function fetchJSON(path, ms) {
+  var ctrl = new AbortController(), tm = setTimeout(function () { ctrl.abort(); }, ms || 2500);
+  return fetch(api(path), { signal: ctrl.signal, cache: 'no-store', mode: 'cors' })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .finally(function () { clearTimeout(tm); });
+}
+
+/* =============================================================================
+   2. STATE TELEMETRI & MOOD
+============================================================================= */
+var T = {
+  net: { ip: '--', mode: '--', isAp: false, staIp: '' },
+  level: 88, dist: 5.5, wStatus: 'Aman',
+  clarity: 95, tRaw: 1920, tVolt: 1.55, kondisi: 'Jernih',
+  suhu: 27.2, sStatus: 'OPTIMAL', led: 'hijau',
+  feedState: 'IDLE (Air Tenang)', inference: 'Menunggu telemetri ESP32...', residue: 0, last: 'Belum Ada Feeding', lastFeedMin: 0,
+  health: 95, baseline: 1940, rul: '~6.6 Hari', alert: 'Filter Prima',
+  advisor: { score: 90, feed_code: 'FEED_NORMAL_2H', forecast_code: 'STABLE', next_feed_h: 2.0, temp_slope: 0, turb_slope: 0, water_slope: 0, tag: '' },
+  cycle: 0, uptime: 0
+};
+var V = { level: 88, clarity: 95, residue: 0, health: 95 };
+var MOOD = { hot: false, warm: false, cold: false, toxic: false, overfeed: false, feeding: false, low: false };
+var RAW = {}, prevFeeding = false, lastLocalBait = -99, everOk = false, lastOk = 0, lastAlertKey = '';
+
+function deriveMood() {
+  var s = T.suhu;
+  MOOD.hot = s !== null && (s > 32 || /PANAS/i.test(T.sStatus));
+  MOOD.warm = !MOOD.hot && s !== null && (s > 29 || /HANGAT/i.test(T.sStatus));
+  MOOD.cold = !MOOD.hot && !MOOD.warm && s !== null && (s < 24 || /DINGIN/i.test(T.sStatus));
+  MOOD.overfeed = /OVERFEED/i.test(T.inference);
+  MOOD.toxic = T.kondisi === 'Keruh / Residu Tinggi' || MOOD.overfeed;
+  MOOD.feeding = /FEEDING/i.test(T.feedState);
+  MOOD.low = /Kurang Air|Pantulan|Sensor Error/i.test(T.wStatus);
+}
+
+function renderTelemetry(d) {
+  d = d || {}; RAW = d;
+  var net = d.net || {}, w = d.w || {}, t = d.t || {}, s = d.s || {}, f = d.feed || {}, fl = d.filter || {};
+  var mode = str(net.mode, '--');
+  var isAp = (net.is_ap !== undefined) ? !!net.is_ap : /^AP/i.test(mode);
+  var staIp = str(net.sta_ip, '');
+  if (!staIp) { var m = mode.match(/\((\d{1,3}(?:\.\d{1,3}){3})\)/); if (m) staIp = m[1]; }
+  T.net = { ip: str(net.ip, '--'), mode: mode, isAp: isAp, staIp: staIp };
+
+  T.level = clamp(num(w.level, T.level), 0, 100);
+  T.dist = num(w.raw, T.dist);
+  T.wStatus = str(w.status, T.wStatus);
+
+  T.clarity = clamp(num(t.clarity, T.clarity), 0, 100);
+  T.tRaw = num(t.raw, T.tRaw);
+  T.tVolt = num(t.volt, T.tVolt);
+  T.kondisi = str(t.kondisi, T.kondisi);
+
+  T.suhu = (s.suhu === null || s.suhu === undefined || isNaN(Number(s.suhu))) ? null : Number(s.suhu);
+  T.sStatus = str(s.status, '--');
+  T.led = str(s.led, '');
+
+  T.feedState = str(f.state, 'IDLE (Air Tenang)');
+  T.inference = str(f.inference, '--');
+  T.residue = clamp(num(f.residue, 0), 0, 100);
+  T.last = str(f.last, 'Belum Ada Feeding');
+  T.lastFeedMin = Math.max(0, num(f.last_feed_min, T.lastFeedMin));
+
+  T.health = clamp(num(fl.health, T.health), 0, 100);
+  T.baseline = num(fl.baseline, T.baseline);
+  T.rul = str(fl.rul, '--');
+  T.alert = str(fl.alert, '--');
+
+  var adv = d.advisor || {};
+  T.advisor = {
+    score: clamp(Math.round(num(adv.score, T.advisor.score)), 0, 100),
+    feed_code: str(adv.feed_code, T.advisor.feed_code),
+    forecast_code: str(adv.forecast_code, T.advisor.forecast_code),
+    next_feed_h: num(adv.next_feed_h, T.advisor.next_feed_h),
+    temp_slope: num(adv.temp_slope, 0),
+    turb_slope: num(adv.turb_slope, 0),
+    water_slope: num(adv.water_slope, 0),
+    tag: str(adv.tag, '')
+  };
+
+  T.cycle = num(d.cycle, 0);
+  T.uptime = (d.uptime_sec !== undefined) ? num(d.uptime_sec, 0) : T.cycle;
+
+  deriveMood();
+  updateHUD();
+
+  var nowS = performance.now() / 1000;
+  if (MOOD.feeding && !prevFeeding && nowS - lastLocalBait > 6) dropPellets();
+  prevFeeding = MOOD.feeding;
+}
+
+/* =============================================================================
+   3. HUD UPDATE (RINGAN & FOKUS SENSOR + AI)
+============================================================================= */
+function fmtUptime(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+}
+
+function translateFeedAdvice(code, nextH) {
+  var h = Number(nextH || 0).toFixed(1).replace(/\.0$/, '');
+  if (code === 'FEED_HOLD_4H') return 'Tunda pemberian pakan selama ' + h + ' jam ke depan. Residu pakan atau kekeruhan air sedang tinggi — biarkan filter menjernihkan air terlebih dahulu.';
+  if (code === 'FEED_HALF_3H') return 'Berikan pakan setengah porsi dalam ' + h + ' jam ke depan. Suhu air dingin (<24°C) memperlambat metabolisme ikan.';
+  if (code === 'FEED_LIGHT_2H') return 'Berikan pakan porsi ringan dalam ' + h + ' jam lagi. Suhu air hangat atau cenderung naik — hindari beban amonia berlebih.';
+  if (code === 'FEED_NOW_NORMAL') return 'Waktu makan sudah tiba. Ekosistem stabil dan siap diberi pakan porsi normal sekarang.';
+  return 'Ekosistem stabil. Jadwal pakan porsi normal berikutnya sekitar ' + h + ' jam lagi.';
+}
+
+function translateForecastAdvice(code, adv) {
+  if (code === 'FILTER_CRITICAL') return 'Filter dalam kondisi kritis. Jadwalkan kuras media filter dalam 2–3 jam ke depan agar sirkulasi tidak macet.';
+  if (code === 'WATER_DROPPING') return 'Ketinggian air rendah atau terus turun (' + (adv.water_slope >= 0 ? '+' : '') + adv.water_slope.toFixed(1) + '%/jam). Siapkan penambahan air bersih dan cek kebocoran/penguapan.';
+  if (code === 'TEMP_RISING') return 'Suhu berisiko melewati batas optimal dalam 2–3 jam (' + (adv.temp_slope >= 0 ? '+' : '') + adv.temp_slope.toFixed(2) + '°C/jam). Tambah aerasi, kurangi durasi lampu, atau aktifkan kipas pendingin.';
+  if (code === 'TEMP_COLD') return 'Suhu air rendah atau menurun (' + (adv.temp_slope >= 0 ? '+' : '') + adv.temp_slope.toFixed(2) + '°C/jam). Pastikan heater aktif dan jauhkan akuarium dari hembusan AC langsung.';
+  if (code === 'CLARITY_DROP') return 'Kejernihan air menurun (' + (adv.turb_slope >= 0 ? '+' : '') + Math.round(adv.turb_slope) + ' ADC/jam). Kurangi pakan sementara dan periksa aliran outlet filter.';
+  return 'Seluruh parameter stabil untuk 2–3 jam ke depan. Tidak ada tindakan darurat yang diperlukan.';
+}
+
+function fmtSigned(v, dec) {
+  var s = Number(v || 0).toFixed(dec);
+  return (v > 0 ? '+' : '') + s;
+}
+
+function updateHUD() {
+  // LED mirror
+  $('led-g').className = 'led g' + (T.led === 'hijau' ? ' on' : '');
+  $('led-y').className = 'led y' + (T.led === 'kuning' ? ' on' : '');
+  $('led-r').className = 'led r' + (T.led === 'merah' ? ' on' : '');
+
+  // Hybrid Advisor & Proyeksi 2-3 Jam
+  var adv = T.advisor;
+  var sc = adv.score >= 75 ? 'ok' : (adv.score >= 45 ? 'warn' : 'crit');
+  var scEl = $('v-eco-score');
+  scEl.textContent = 'Skor ' + adv.score + '/100';
+  scEl.style.color = 'var(--' + sc + ')';
+  var be = $('b-eco');
+  be.style.width = adv.score + '%';
+  be.className = 'fill ' + sc;
+  $('v-adv-feed').textContent = translateFeedAdvice(adv.feed_code, adv.next_feed_h);
+  $('v-adv-forecast').textContent = translateForecastAdvice(adv.forecast_code, adv);
+  $('v-tr-temp').textContent = fmtSigned(adv.temp_slope, 2) + ' °C/j';
+  $('v-tr-turb').textContent = fmtSigned(adv.turb_slope, 0) + ' ADC/j';
+  $('v-tr-water').textContent = fmtSigned(adv.water_slope, 1) + ' %/j';
+
+  // Sensor 1: Level Air
+  $('v-level').textContent = Math.round(T.level);
+  $('v-dist').textContent = 'HC-SR04 • ' + T.dist.toFixed(1) + ' cm';
+  var wl = $('b-level'), ws = $('v-wstatus');
+  wl.style.width = T.level + '%';
+  var wc = MOOD.low ? 'crit' : (T.wStatus === 'Sedang' ? 'warn' : '');
+  wl.className = 'fill ' + wc;
+  ws.textContent = T.wStatus;
+  ws.style.color = MOOD.low ? 'var(--crit)' : (T.wStatus === 'Sedang' ? 'var(--warn)' : 'var(--accent)');
+
+  // Sensor 2: Kejernihan
+  $('v-clarity').textContent = Math.round(T.clarity);
+  $('v-turb').textContent = 'ADC ' + Math.round(T.tRaw) + ' • ' + T.tVolt.toFixed(2) + 'V';
+  var cl = $('b-clarity'), ks = $('v-kondisi');
+  cl.style.width = T.clarity + '%';
+  var cc = T.kondisi === 'Keruh / Residu Tinggi' ? 'crit' : (T.kondisi === 'Agak Keruh' ? 'warn' : '');
+  cl.className = 'fill ' + cc;
+  ks.textContent = T.kondisi;
+  ks.style.color = cc === 'crit' ? 'var(--crit)' : (cc === 'warn' ? 'var(--warn)' : 'var(--ok)');
+
+  // Sensor 3: Suhu
+  var bt = $('b-temp'), ts = $('v-tstatus');
+  if (T.suhu !== null) {
+    $('v-temp').textContent = T.suhu.toFixed(1);
+    bt.style.width = (clamp((T.suhu - 18) / 18, 0.05, 1) * 100).toFixed(0) + '%';
+  } else {
+    $('v-temp').textContent = '--'; bt.style.width = '0%';
+  }
+  var tc = MOOD.hot ? 'crit' : (MOOD.warm ? 'warn' : (MOOD.cold ? 'ice' : 'ok'));
+  bt.className = 'fill ' + tc;
+  ts.textContent = T.sStatus;
+  ts.style.color = 'var(--' + tc + ')';
+
+  // Edge-AI 1: Smart Feeding
+  var fs = $('v-feed-state');
+  fs.textContent = T.feedState.split(' (')[0];
+  fs.style.color = MOOD.feeding ? 'var(--warn)' : 'var(--sub)';
+  $('v-feed-inf').textContent = T.inference;
+  $('v-feed-inf').style.color = MOOD.overfeed ? 'var(--crit)' : '';
+  $('v-residue').textContent = T.residue.toFixed(1) + '%';
+  var br = $('b-residue');
+  br.style.width = T.residue + '%';
+  var rc = T.residue > 40 ? 'crit' : (T.residue > 20 ? 'warn' : 'ok');
+  br.className = 'fill ' + rc;
+  $('v-feed-last').textContent = 'Terakhir: ' + T.last + ' (' + T.lastFeedMin.toFixed(0) + ' mnt lalu)';
+
+  // Edge-AI 2: Predictive Filter
+  $('v-filt-rul').textContent = 'RUL ' + T.rul;
+  $('v-filt-alert').textContent = T.alert;
+  $('v-health').textContent = T.health.toFixed(1) + '%';
+  var bh = $('b-health');
+  bh.style.width = T.health + '%';
+  var hc = T.health < 20 ? 'crit' : (T.health < 45 ? 'warn' : 'ok');
+  bh.className = 'fill ' + hc;
+  $('v-filt-alert').style.color = hc === 'crit' ? 'var(--crit)' : (hc === 'warn' ? 'var(--warn)' : '');
+  $('v-filt-meta').textContent = 'Baseline: ' + Math.round(T.baseline) + ' ADC • Cycle #' + T.cycle;
+
+  renderAlerts();
+}
+
+function renderAlerts() {
+  var a = [];
+  if (MOOD.low) a.push(['crit', 'Air surut: ' + T.wStatus]);
+  if (MOOD.hot) a.push(['crit', 'Suhu panas: ' + (T.suhu !== null ? T.suhu.toFixed(1) : '--') + '°C']);
+  else if (MOOD.warm) a.push(['warn', 'Suhu hangat']);
+  if (MOOD.cold) a.push(['ice', 'Suhu dingin']);
+  if (MOOD.overfeed) a.push(['crit', 'Overfeeding terdeteksi']);
+  else if (MOOD.toxic) a.push(['warn', 'Air keruh / residu tinggi']);
+  if (T.health < 20) a.push(['crit', 'Filter kritis (RUL ' + T.rul + ')']);
+  else if (T.health < 40) a.push(['warn', 'Filter perlu servis']);
+  if (MOOD.feeding) a.push(['info', 'Pemberian pakan aktif']);
+  a = a.slice(0, 3);
+  var key = a.map(function (x) { return x[1]; }).join('|');
+  if (key === lastAlertKey) return;
+  lastAlertKey = key;
+  $('alerts').innerHTML = a.map(function (x) { return '<div class="alert ' + x[0] + '"><i></i>' + x[1] + '</div>'; }).join('');
+}
+
+/* =============================================================================
+   4. POLLING & FEED
+============================================================================= */
+function setConn(ok) {
+  var dot = $('conn-dot'), tx = $('conn-txt'), lk = $('v-link');
+  if (DEMO.on) {
+    dot.className = 'dot demo';
+    tx.innerHTML = '<b>DEMO</b>';
+    lk.textContent = 'MODE DEMO • ESP32 ' + (ok ? 'online' : 'offline');
+    return;
+  }
+  if (ok) {
+    dot.className = 'dot on';
+    tx.innerHTML = '<b>LIVE</b> • ' + esc(T.net.ip);
+    lk.textContent = 'LIVE • ' + T.net.ip + ' (' + T.net.mode + ')';
+  } else {
+    dot.className = 'dot off';
+    tx.innerHTML = '<b>OFFLINE</b>';
+    lk.textContent = (everOk ? 'Menyambung ulang...' : 'ESP32 tidak terjangkau') + ' (' + (ESP_BASE_URL || location.host) + ')';
+  }
+}
+
+var pollTimer = null;
+function pollData() {
+  clearTimeout(pollTimer);
+  fetchJSON('/data', 2500)
+    .then(function (d) {
+      lastOk = Date.now(); everOk = true;
+      if (!DEMO.on) renderTelemetry(d);
+      setConn(true);
+    })
+    .catch(function () { setConn(false); })
+    .then(function () { pollTimer = setTimeout(pollData, 1500); });
+}
+
+function triggerFeed() {
+  var b = $('btn-feed'), lbl = $('btn-feed-lbl'); if (b.disabled) return;
+  b.disabled = true;
+  dropPellets(); lastLocalBait = performance.now() / 1000;
+  var done = function (txt) {
+    lbl.textContent = txt;
+    setTimeout(function () { b.disabled = false; lbl.textContent = 'Beri Pakan'; }, 2400);
+  };
+  if (DEMO.on) { demoFeed(); done('Terkirim (Demo)'); return; }
+  lbl.textContent = 'Mengirim...';
+  fetchJSON('/feed', 2500).then(function () { done('Terkirim'); }).catch(function () { done('Lokal'); });
+}
+
+/* =============================================================================
+   5. MODE DEMO RINGAN (KONTRAK JSON IDENTIK /data)
+============================================================================= */
+var DEMO = { on: false, level: 88, clarity: 95, suhu: 27.2, residue: 5, health: 92, feedT0: -99, cycle: 0, timer: null, preset: 'normal' };
+var PRESETS = {
+  normal: { level: 88, clarity: 95, suhu: 27.2, residue: 5,  health: 92 },
+  panas:  { level: 85, clarity: 90, suhu: 33.4, residue: 8,  health: 80 },
+  keruh:  { level: 84, clarity: 18, suhu: 27.8, residue: 74, health: 52 },
+  surut:  { level: 22, clarity: 88, suhu: 27.4, residue: 6,  health: 85 },
+  filter: { level: 86, clarity: 58, suhu: 27.6, residue: 28, health: 12 },
+  dingin: { level: 88, clarity: 94, suhu: 21.3, residue: 4,  health: 90 }
+};
+function demoFeed() { DEMO.feedT0 = performance.now() / 1000; demoTick(); }
+function buildDemoTelemetry() {
+  var now = performance.now() / 1000, fe = now - DEMO.feedT0;
+  var feedState = fe < 5 ? 'FEEDING (Dispersi Pakan)' : (fe < 10 ? 'RECOVERY (Pembersihan)' : 'IDLE (Air Tenang)');
+  var level = clamp(DEMO.level + (Math.random() - 0.5) * 0.5, 0, 100);
+  var dist = 18 - level / 100 * 14;
+  var wStatus = level >= 65 ? 'Aman' : (level >= 35 ? 'Sedang' : 'Kurang Air');
+  var clar = clamp(DEMO.clarity - (fe < 5 ? 14 : (fe < 10 ? 6 : 0)) + (Math.random() - 0.5), 0, 100);
+  var raw = Math.round(1100 + clar / 100 * 850);
+  var kondisi = raw >= 1850 ? 'Jernih' : (raw >= 1350 ? 'Agak Keruh' : 'Keruh / Residu Tinggi');
+  var suhu = Math.round((DEMO.suhu + (Math.random() - 0.5) * 0.14) * 100) / 100;
+  var sStatus = suhu > 32 ? 'PANAS' : (suhu >= 29 ? 'HANGAT' : (suhu < 24 ? 'DINGIN' : 'OPTIMAL'));
+  var res = DEMO.residue, over = res >= 35, hp = DEMO.health, hrs, alert;
+  if (hp > 75) { alert = 'Filter Prima (Sirkulasi Sempurna)'; hrs = 120 + (hp - 75) * 4; }
+  else if (hp > 40) { alert = 'Filter Normal (Mulai Terakumulasi)'; hrs = 36 + (hp - 40) * 2.4; }
+  else if (hp > 20) { alert = 'PERINGATAN: Jadwalkan Bersih Filter'; hrs = 8 + (hp - 20) * 1.4; }
+  else { alert = 'KRITIS: Filter Buntu! Segera Kuras!'; hrs = Math.max(0.5, hp * 0.4); }
+  var rul = hrs >= 48 ? '~' + (hrs / 24).toFixed(1) + ' Hari' : '~' + hrs.toFixed(1) + ' Jam';
+  var led = (wStatus === 'Kurang Air' || suhu > 32 || over || hp < 25) ? 'merah' :
+            ((wStatus === 'Sedang' || feedState.indexOf('IDLE') !== 0 || suhu >= 29 || hp < 50) ? 'kuning' : 'hijau');
+  DEMO.cycle++;
+  var lastFeedMin = DEMO.feedT0 > 0 ? Math.round((now - DEMO.feedT0) / 60 * 10) / 10 : 120.0;
+  var tSlope = DEMO.preset === 'panas' ? 0.55 : (DEMO.preset === 'dingin' ? -0.48 : 0.05);
+  var tbSlope = DEMO.preset === 'keruh' ? -65.0 : (DEMO.preset === 'filter' ? -48.0 : -4.0);
+  var wSlope = DEMO.preset === 'surut' ? -5.2 : -0.2;
+  var sTemp = (suhu >= 24 && suhu <= 29) ? 100 : clamp(100 - Math.abs(suhu - (suhu > 29 ? 29 : 24)) * 20, 0, 100);
+  var ecoScore = Math.round(clamp(0.25 * sTemp + 0.25 * clar + 0.20 * level + 0.15 * (100 - res) + 0.15 * hp, 0, 100));
+  var feedCode = (over || res > 35 || clar < 45) ? 'FEED_HOLD_4H' :
+                 (suhu < 24 ? 'FEED_HALF_3H' :
+                 ((suhu >= 29 || suhu + tSlope * 2.5 >= 30) ? 'FEED_LIGHT_2H' :
+                 (ecoScore >= 75 && lastFeedMin >= 240 ? 'FEED_NOW_NORMAL' : 'FEED_NORMAL_2H')));
+  var nextFeedH = feedCode === 'FEED_HOLD_4H' ? 4.0 : (feedCode === 'FEED_HALF_3H' ? 3.0 : (feedCode === 'FEED_NOW_NORMAL' ? 0.0 : 2.0));
+  var fcCode = hp < 25 ? 'FILTER_CRITICAL' :
+               ((level < 40 || wSlope <= -4) ? 'WATER_DROPPING' :
+               ((suhu >= 29 || tSlope >= 0.4) ? 'TEMP_RISING' :
+               ((suhu < 24 || tSlope <= -0.4) ? 'TEMP_COLD' :
+               ((clar < 50 || tbSlope <= -40) ? 'CLARITY_DROP' : 'STABLE'))));
+  return {
+    cycle: DEMO.cycle,
+    net: { ip: 'DEMO', mode: 'Simulasi', is_ap: false, sta_ip: '' },
+    w: { raw: Math.round(dist * 10) / 10, level: Math.round(level * 10) / 10, status: wStatus },
+    t: { raw: raw, volt: Math.round(raw / 4095 * 3.3 * 100) / 100, clarity: Math.round(clar * 10) / 10, kondisi: kondisi },
+    s: { suhu: suhu, status: sStatus, led: led },
+    feed: {
+      state: feedState,
+      inference: fe < 10 ? 'Menganalisis Dispersi Pakan...' : (over ? 'OVERFEEDING DETECTED (Residu Berlebih!)' : 'OPTIMAL (Pakan Terkonsumsi Habis)'),
+      residue: res,
+      last: over ? 'Residu Tinggi (AUC:' + Math.round(res * 2.5) + ')' : 'Sempurna (AUC:' + Math.round(res * 1.6) + ')',
+      last_feed_min: lastFeedMin
+    },
+    filter: { health: hp, baseline: Math.round(1250 + hp / 100 * 700), rul: rul, alert: alert },
+    advisor: {
+      score: ecoScore,
+      feed_code: feedCode,
+      forecast_code: fcCode,
+      next_feed_h: nextFeedH,
+      temp_slope: tSlope,
+      turb_slope: tbSlope,
+      water_slope: wSlope,
+      tag: fcCode
+    }
+  };
+}
+function demoTick() { if (DEMO.on) renderTelemetry(buildDemoTelemetry()); }
+function applyPreset(name) {
+  var p = PRESETS[name]; if (!p) return;
+  DEMO.preset = name;
+  for (var k in p) DEMO[k] = p[k];
+  Array.prototype.forEach.call(document.querySelectorAll('#demo-bar .pr'), function (b) {
+    b.classList.toggle('sel', b.dataset.preset === name);
+  });
+  demoTick();
+}
+function setDemo(on) {
+  DEMO.on = on;
+  $('btn-demo').classList.toggle('demo-on', on);
+  $('demo-bar').classList.toggle('open', on);
+  clearInterval(DEMO.timer);
+  if (on) { demoTick(); DEMO.timer = setInterval(demoTick, 1000); }
+  setConn(Date.now() - lastOk < 5000);
+  if (!on) { lastAlertKey = ''; pollData(); }
+}
+
+/* =============================================================================
+   6. ULTRA-LIGHT AQUARIUM CANVAS (30 FPS, DPR=1, PAS DI TENGAH)
+============================================================================= */
+var stageEl = $('stage');
+var cv = $('tank'), ctx = cv.getContext('2d', { alpha: false });
+var W = 0, H = 0, TBOX = { x: 8, y: 18, w: 300, h: 300, floor: 290 };
+var fishes = [], bubbles = [], pellets = [], plants = [];
+var lastDraw = 0, t0 = performance.now();
+
+function resize() {
+  W = Math.max(200, stageEl.clientWidth || window.innerWidth);
+  H = Math.max(200, stageEl.clientHeight || window.innerHeight);
+  cv.width = W; cv.height = H; // DPR 1 -> super ringan di semua HP
+  var m = 10;
+  TBOX.x = m;
+  TBOX.y = 18;
+  TBOX.w = W - m * 2;
+  TBOX.h = H - TBOX.y - 20;
+  TBOX.floor = TBOX.y + TBOX.h - 22;
+  initPlants();
+  if (!fishes.length) initFish();
+  else fishes.forEach(function (f) {
+    f.x = clamp(f.x, TBOX.x + 28, TBOX.x + TBOX.w - 28);
+    f.y = clamp(f.y, TBOX.y + 40, TBOX.floor - 20);
+  });
+}
+
+function initPlants() {
+  plants = [];
+  var n = W < 420 ? 4 : 6;
+  for (var i = 0; i < n; i++) {
+    plants.push({
+      x: TBOX.x + 20 + (i / (n - 1)) * (TBOX.w - 75),
+      h: rand(40, Math.min(120, TBOX.h * 0.34)),
+      ph: rand(0, TAU)
+    });
+  }
+}
+
+function initFish() {
+  fishes = [];
+  var specs = [
+    { kind: 'koi',    len: 52, h: 20, col: '#f97316', belly: '#fed7aa', fin: 'rgba(251,146,60,0.82)', acc: '#fff7ed', spd: 44 },
+    { kind: 'stripe', len: 36, h: 17, col: '#eab308', belly: '#fef9c3', fin: 'rgba(250,204,21,0.75)', acc: 'rgba(120,53,15,0.45)', spd: 48 },
+    { kind: 'tetra',  len: 28, h: 10, col: '#0284c7', belly: '#e0f2fe', fin: 'rgba(125,211,252,0.7)', acc: '#ef4444', spd: 56 },
+    { kind: 'tetra',  len: 26, h: 9.5,col: '#0ea5e9', belly: '#e0f2fe', fin: 'rgba(125,211,252,0.7)', acc: '#f43f5e', spd: 53 },
+    { kind: 'stripe', len: 32, h: 14, col: '#10b981', belly: '#d1fae5', fin: 'rgba(52,211,153,0.75)', acc: 'rgba(6,78,59,0.4)', spd: 50 }
+  ];
+  specs.forEach(function (sp) {
+    fishes.push({
+      kind: sp.kind, len: sp.len, h: sp.h, col: sp.col, belly: sp.belly, fin: sp.fin, acc: sp.acc, spd: sp.spd,
+      x: rand(TBOX.x + 50, TBOX.x + TBOX.w - 50),
+      y: rand(TBOX.y + 65, TBOX.floor - 34),
+      vx: (Math.random() < 0.5 ? 1 : -1) * sp.spd,
+      vy: rand(-10, 10),
+      ph: rand(0, TAU)
+    });
+  });
+}
+
+function drawFish2D(c, f) {
+  var L = f.len, Hh = f.h, dir = f.vx >= 0 ? 1 : -1;
+  var wag = Math.sin(f.ph) * (Hh * 0.24);
+  var pitch = clamp(f.vy * 0.0055, -0.22, 0.22) * dir;
+  c.save();
+  c.translate(f.x, f.y);
+  c.scale(dir, 1);
+  c.rotate(pitch + (MOOD.toxic ? 0.2 : 0));
+
+  // 1. Sirip punggung (dorsal) & sirip bawah (anal)
+  c.fillStyle = f.fin;
+  c.beginPath();
+  c.moveTo(-L * 0.18, -Hh * 0.42);
+  c.quadraticCurveTo(-L * 0.02, -Hh * 0.92, L * 0.14, -Hh * 0.42);
+  c.closePath();
+  c.fill();
+
+  c.beginPath();
+  c.moveTo(-L * 0.24, Hh * 0.32);
+  c.lineTo(-L * 0.08, Hh * 0.68);
+  c.lineTo(L * 0.04, Hh * 0.38);
+  c.closePath();
+  c.fill();
+
+  // 2. Ekor bercabang (forked caudal fin)
+  c.beginPath();
+  c.moveTo(-L * 0.42, 0);
+  c.quadraticCurveTo(-L * 0.62, -Hh * 0.35 + wag * 0.5, -L * 0.80, -Hh * 0.62 + wag);
+  c.lineTo(-L * 0.66, wag * 0.4);
+  c.lineTo(-L * 0.80, Hh * 0.62 + wag);
+  c.quadraticCurveTo(-L * 0.62, Hh * 0.35 + wag * 0.5, -L * 0.42, 0);
+  c.closePath();
+  c.fill();
+
+  // 3. Badan fusiform (ramping ikan asli)
+  c.fillStyle = f.col;
+  c.beginPath();
+  c.moveTo(L * 0.48, 0);
+  c.quadraticCurveTo(L * 0.18, -Hh * 0.64, -L * 0.46, 0);
+  c.quadraticCurveTo(L * 0.18,  Hh * 0.64,  L * 0.48, 0);
+  c.closePath();
+  c.fill();
+
+  // 4. Perut lebih terang (countershading)
+  c.fillStyle = f.belly;
+  c.beginPath();
+  c.moveTo(L * 0.40, Hh * 0.06);
+  c.quadraticCurveTo(L * 0.12, Hh * 0.54, -L * 0.34, Hh * 0.08);
+  c.quadraticCurveTo(L * 0.08, Hh * 0.22,  L * 0.40, Hh * 0.06);
+  c.closePath();
+  c.fill();
+
+  // 5. Corak spesies ringan
+  if (f.kind === 'koi') {
+    c.fillStyle = f.acc;
+    c.beginPath(); c.ellipse(L * 0.05, -Hh * 0.18, L * 0.12, Hh * 0.17, -0.2, 0, TAU); c.fill();
+    c.beginPath(); c.ellipse(-L * 0.18, -Hh * 0.12, L * 0.09, Hh * 0.13, 0.2, 0, TAU); c.fill();
+  } else if (f.kind === 'tetra') {
+    c.strokeStyle = '#38bdf8'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(L * 0.28, -Hh * 0.1); c.lineTo(-L * 0.32, -Hh * 0.05); c.stroke();
+    c.fillStyle = f.acc;
+    c.beginPath(); c.ellipse(-L * 0.14, Hh * 0.12, L * 0.2, Hh * 0.16, 0, 0, TAU); c.fill();
+  } else {
+    c.fillStyle = f.acc;
+    c.fillRect(-L * 0.02, -Hh * 0.42, L * 0.07, Hh * 0.82);
+    c.fillRect(-L * 0.18, -Hh * 0.36, L * 0.06, Hh * 0.70);
+  }
+
+  // 6. Garis insang + sirip dada (pectoral)
+  c.strokeStyle = 'rgba(0,0,0,0.32)';
+  c.lineWidth = 1.1;
+  c.beginPath();
+  c.arc(L * 0.15, 0, Hh * 0.28, -0.9, 0.9);
+  c.stroke();
+
+  var pFlap = Math.sin(f.ph * 0.8) * 2;
+  c.fillStyle = f.fin;
+  c.beginPath();
+  c.moveTo(L * 0.10, Hh * 0.14);
+  c.lineTo(-L * 0.04, Hh * 0.42 + pFlap);
+  c.lineTo(L * 0.02, Hh * 0.18);
+  c.closePath();
+  c.fill();
+
+  // 7. Mata 2 lapis (iris putih + pupil hitam + kilau)
+  var ex = L * 0.28, ey = -Hh * 0.11, er = Math.max(2.1, Hh * 0.15);
+  c.fillStyle = '#f8fafc';
+  c.beginPath(); c.arc(ex, ey, er, 0, TAU); c.fill();
+  c.fillStyle = '#0f172a';
+  c.beginPath(); c.arc(ex + er * 0.2, ey, er * 0.56, 0, TAU); c.fill();
+  c.fillStyle = '#ffffff';
+  c.beginPath(); c.arc(ex + er * 0.35, ey - er * 0.3, er * 0.22, 0, TAU); c.fill();
+
+  c.restore();
+}
+
+function drawSensors(c, t, sY) {
+  var x = TBOX.x, y = TBOX.y, w = TBOX.w, fl = TBOX.floor;
+  var small = W < 640;
+  c.save();
+  c.font = '700 ' + (small ? 9 : 10) + 'px ui-monospace, Consolas, monospace';
+  c.textBaseline = 'middle';
+
+  // --- SENSOR 1: HC-SR04 (Ultrasonik Ketinggian Air, di bawah kap atas) ---
+  var sx1 = x + w * 0.23, sy1 = y + 3;
+  // PCB biru
+  c.fillStyle = '#1d4ed8';
+  c.fillRect(sx1 - 19, sy1, 38, 11);
+  c.strokeStyle = '#60a5fa'; c.lineWidth = 1;
+  c.strokeRect(sx1 - 19, sy1, 38, 11);
+  // 2 silinder transduser perak (TX & RX)
+  c.fillStyle = '#cbd5e1';
+  c.fillRect(sx1 - 15, sy1 + 11, 10, 6);
+  c.fillRect(sx1 + 5, sy1 + 11, 10, 6);
+  c.fillStyle = '#334155';
+  c.fillRect(sx1 - 13, sy1 + 15, 6, 2);
+  c.fillRect(sx1 + 7, sy1 + 15, 6, 2);
+  // Sinyal sonar ke permukaan air
+  var beamTop = sy1 + 18, distPx = sY - beamTop;
+  if (distPx > 6) {
+    c.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+    c.setLineDash([3, 4]);
+    c.beginPath(); c.moveTo(sx1, beamTop); c.lineTo(sx1, sY); c.stroke();
+    c.setLineDash([]);
+    for (var k = 0; k < 2; k++) {
+      var ph = (t * 0.9 + k * 0.5) % 1;
+      c.strokeStyle = 'rgba(56, 189, 248, ' + (0.55 * (1 - ph)).toFixed(2) + ')';
+      c.beginPath(); c.arc(sx1, beamTop, Math.max(3, ph * distPx), Math.PI * 0.32, Math.PI * 0.68); c.stroke();
+    }
+  }
+  c.fillStyle = '#7dd3fc';
+  c.textAlign = 'center';
+  c.fillText('HC-SR04 ' + T.dist.toFixed(1) + 'cm', sx1, sy1 + (distPx > 26 ? 25 : -15));
+
+  // --- SENSOR 2: DS18B20 (Probe Suhu Waterproof Stainless) ---
+  var sx2 = x + w * 0.54;
+  var probeY = clamp(sY + 38, y + 36, fl - 32);
+  // Kabel hitam dari kap atas
+  c.strokeStyle = '#1e293b'; c.lineWidth = 2.2;
+  c.beginPath(); c.moveTo(sx2, y + 2); c.lineTo(sx2, probeY - 12); c.stroke();
+  // Heat-shrink hitam + tabung stainless steel
+  c.fillStyle = '#0f172a';
+  c.fillRect(sx2 - 3, probeY - 12, 6, 7);
+  c.fillStyle = '#cbd5e1';
+  c.fillRect(sx2 - 3.5, probeY - 5, 7, 22);
+  c.fillStyle = '#f8fafc';
+  c.fillRect(sx2 - 1.5, probeY - 4, 2, 19); // kilau logam
+  // Titik status suhu di ujung probe
+  var tCol = MOOD.hot ? '#ef4444' : (MOOD.warm ? '#f59e0b' : (MOOD.cold ? '#7dd3fc' : '#22c55e'));
+  c.fillStyle = tCol;
+  c.beginPath(); c.arc(sx2, probeY + 17, 3.2, 0, TAU); c.fill();
+  c.fillStyle = tCol;
+  c.textAlign = 'center';
+  c.fillText('DS18B20 ' + (T.suhu !== null ? T.suhu.toFixed(1) + '°C' : '--'), sx2, probeY + 29);
+
+  // --- SENSOR 3: TURBIDITY SENSOR (Probe Optik Garpu-U) ---
+  var sx3 = x + w * 0.78;
+  var tbY = clamp(sY + 62, y + 48, fl - 38);
+  // Kabel dari kap atas
+  c.strokeStyle = '#1e293b'; c.lineWidth = 2.2;
+  c.beginPath(); c.moveTo(sx3, y + 2); c.lineTo(sx3, tbY - 10); c.stroke();
+  // Kepala sensor hitam + 2 kaki garpu-U
+  c.fillStyle = '#111827';
+  c.fillRect(sx3 - 10, tbY - 10, 20, 10);
+  c.fillRect(sx3 - 10, tbY, 5, 16); // kaki kiri (LED TX)
+  c.fillRect(sx3 + 5,  tbY, 5, 16); // kaki kanan (Phototransistor RX)
+  c.strokeStyle = '#475569'; c.lineWidth = 1;
+  c.strokeRect(sx3 - 10, tbY - 10, 20, 10);
+  // Sinar optik di celah garpu (terang = jernih, kuning/coklat = keruh)
+  var clar = V.clarity / 100;
+  var bCol = clar > 0.7 ? 'rgba(56,189,248,0.85)' : (clar > 0.35 ? 'rgba(245,158,11,0.85)' : 'rgba(239,68,68,0.85)');
+  c.strokeStyle = bCol; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(sx3 - 5, tbY + 9); c.lineTo(sx3 + 5, tbY + 9); c.stroke();
+  c.fillStyle = clar > 0.7 ? '#7dd3fc' : (clar > 0.35 ? '#fbbf24' : '#f87171');
+  c.textAlign = 'center';
+  c.fillText('TURB ' + Math.round(T.clarity) + '%', sx3, tbY + 27);
+
+  c.restore();
+}
+
+function dropPellets() {
+  var cx = TBOX.x + TBOX.w * 0.5;
+  for (var i = 0; i < 10; i++) {
+    pellets.push({ x: cx + rand(-45, 45), y: TBOX.y + 12, vy: rand(28, 48), life: 12 });
+  }
+}
+
+function waterTopY() {
+  var minY = TBOX.y + 18, maxY = TBOX.floor - 44;
+  return maxY - (V.level / 100) * (maxY - minY);
+}
+
+function mixRGB(a, b, k) {
+  return 'rgb(' + ((a[0] + (b[0] - a[0]) * k) | 0) + ',' + ((a[1] + (b[1] - a[1]) * k) | 0) + ',' + ((a[2] + (b[2] - a[2]) * k) | 0) + ')';
+}
+
+function updateSim(dt, t) {
+  var sY = waterTopY(), yMin = sY + 18, yMax = TBOX.floor - 16 - (V.residue / 100) * 18;
+  if (yMax < yMin + 12) yMax = yMin + 12;
+  var xMin = TBOX.x + 24, xMax = TBOX.x + TBOX.w - 24;
+  var spMul = MOOD.cold ? 0.45 : (MOOD.hot ? 1.55 : (MOOD.warm ? 1.25 : 1));
+  if (MOOD.toxic) spMul *= 0.6;
+
+  // Update ikan (fisika 2D simpel)
+  for (var i = 0; i < fishes.length; i++) {
+    var f = fishes[i], target = null, bd = 1e9;
+    for (var j = 0; j < pellets.length; j++) {
+      var p = pellets[j];
+      if (p.y > sY) {
+        var d2 = (p.x - f.x) * (p.x - f.x) + (p.y - f.y) * (p.y - f.y);
+        if (d2 < bd) { bd = d2; target = p; }
+      }
+    }
+    if (target) {
+      var dx = target.x - f.x, dy = target.y - f.y, d = Math.hypot(dx, dy) || 1;
+      var spd = f.spd * 1.9 * spMul;
+      f.vx = lerp(f.vx, (dx / d) * spd, dt * 4);
+      f.vy = lerp(f.vy, (dy / d) * spd, dt * 4);
+      if (d < f.len * 0.55) target.life = 0; // dimakan
+    } else {
+      f.vy += Math.sin(t * 1.5 + f.ph) * 14 * dt;
+      f.vy *= 0.98;
+      var desired = (f.vx >= 0 ? 1 : -1) * f.spd * spMul;
+      f.vx = lerp(f.vx, desired, dt * 1.8);
+    }
+    f.x += f.vx * dt; f.y += f.vy * dt;
+    if (f.x < xMin) { f.x = xMin; f.vx = Math.abs(f.vx); }
+    if (f.x > xMax) { f.x = xMax; f.vx = -Math.abs(f.vx); }
+    if (f.y < yMin) { f.y = yMin; f.vy = Math.abs(f.vy) * 0.5; }
+    if (f.y > yMax) { f.y = yMax; f.vy = -Math.abs(f.vy) * 0.5; }
+    f.ph += dt * (6 + Math.abs(f.vx) * 0.08);
+  }
+
+  // Update pelet
+  for (i = pellets.length - 1; i >= 0; i--) {
+    var pl = pellets[i];
+    pl.y += (pl.y < sY ? 180 : pl.vy) * dt;
+    if (pl.y > TBOX.floor - 4) { pl.y = TBOX.floor - 4; pl.vy = 0; }
+    pl.life -= dt;
+    if (pl.life <= 0) { pellets[i] = pellets[pellets.length - 1]; pellets.pop(); }
+  }
+
+  // Update gelembung (maks 16 buah — super enteng)
+  if (bubbles.length < 16 && Math.random() < dt * (V.health > 20 ? 5 : 1.5)) {
+    var fromFilter = Math.random() < 0.6 && V.health > 15;
+    bubbles.push({
+      x: fromFilter ? (TBOX.x + TBOX.w - 34) : (TBOX.x + TBOX.w * 0.25 + rand(-10, 10)),
+      y: fromFilter ? (TBOX.floor - 48) : (TBOX.floor - 4),
+      r: rand(1.6, 3.2), vy: rand(35, 65)
+    });
+  }
+  for (i = bubbles.length - 1; i >= 0; i--) {
+    var b = bubbles[i]; b.y -= b.vy * dt;
+    if (b.y < sY + 2) { bubbles[i] = bubbles[bubbles.length - 1]; bubbles.pop(); }
+  }
+}
+
+function drawAquarium(t) {
+  var c = ctx, x = TBOX.x, y = TBOX.y, w = TBOX.w, h = TBOX.h, fl = TBOX.floor;
+  var sY = waterTopY(), clar = V.clarity / 100;
+
+  // 1. Dinding ruangan gelap + kabinet bawah
+  c.fillStyle = '#071018';
+  c.fillRect(0, 0, W, H);
+  c.fillStyle = '#1b140e';
+  c.fillRect(0, y + h, W, H - (y + h));
+
+  // 2. Bagian dalam kaca (ruang udara di atas air)
+  c.fillStyle = '#0c1f2e';
+  c.fillRect(x, y, w, h);
+
+  // 3. Volume air (warna berubah sesuai kejernihan & suhu)
+  var topC = clar > 0.5 ? [20, 122, 162] : [92, 110, 48];
+  var botC = clar > 0.5 ? [8, 44, 72]    : [44, 48, 20];
+  var k = clar > 0.5 ? (1 - clar) * 1.4 : clamp((0.5 - clar) * 2, 0, 1);
+  if (clar <= 0.5) { topC = [92, 110, 48]; botC = [44, 48, 20]; }
+  var g = c.createLinearGradient(0, sY, 0, fl);
+  g.addColorStop(0, mixRGB(topC, [120, 92, 42], clar < 0.3 ? (0.3 - clar) * 3 : k * 0.35));
+  g.addColorStop(1, mixRGB(botC, [52, 38, 16], clar < 0.3 ? (0.3 - clar) * 3 : k * 0.35));
+  c.fillStyle = g;
+  c.fillRect(x, sY, w, fl - sY);
+
+  // Tint halus suhu (panas / dingin)
+  if (MOOD.hot || MOOD.warm) {
+    c.fillStyle = MOOD.hot ? 'rgba(239,68,68,0.14)' : 'rgba(245,158,11,0.09)';
+    c.fillRect(x, sY, w, fl - sY);
+  } else if (MOOD.cold) {
+    c.fillStyle = 'rgba(125,211,252,0.10)';
+    c.fillRect(x, sY, w, fl - sY);
+  }
+
+  // 4. Tanaman akuarium sederhana (batch 1 stroke)
+  c.strokeStyle = clar > 0.4 ? '#15803d' : '#4d6b26';
+  c.lineWidth = 4; c.lineCap = 'round';
+  c.beginPath();
+  for (var i = 0; i < plants.length; i++) {
+    var pt = plants[i], ph = Math.min(pt.h, Math.max(12, fl - sY - 8));
+    var sway = Math.sin(t * 1.4 + pt.ph) * 8;
+    c.moveTo(pt.x, fl);
+    c.quadraticCurveTo(pt.x + sway * 0.5, fl - ph * 0.5, pt.x + sway, fl - ph);
+  }
+  c.stroke();
+
+  // 5. Substrat kerikil + batu hias simpel
+  c.fillStyle = '#3b3024';
+  c.fillRect(x, fl, w, (y + h) - fl);
+  c.fillStyle = '#524434';
+  c.fillRect(x, fl, w, 4);
+  // 2 batu akuarium simpel
+  c.fillStyle = '#334155';
+  c.beginPath(); c.ellipse(x + w * 0.22, fl, 28, 15, 0, Math.PI, TAU); c.fill();
+  c.beginPath(); c.ellipse(x + w * 0.64, fl, 22, 11, 0, Math.PI, TAU); c.fill();
+
+  // 6. Lapisan residu pakan di dasar (Edge-AI 1)
+  if (V.residue > 2) {
+    var rh = (V.residue / 100) * 18;
+    c.fillStyle = 'rgba(133, 94, 34, 0.78)';
+    c.fillRect(x, fl - rh, w, rh);
+  }
+
+  // 7. Unit Filter internal simpel di kanan (Edge-AI 2)
+  var fx = x + w - 34, fy = fl - 64;
+  c.fillStyle = '#334155';
+  c.fillRect(fx + 8, y + 2, 5, fy - y); // pipa ke atas
+  c.fillStyle = '#1e293b';
+  c.fillRect(fx, fy, 24, 60);
+  c.fillStyle = '#0f172a';
+  c.fillRect(fx + 4, fy + 38, 16, 16); // kisi intake
+  c.fillStyle = V.health < 20 ? '#ef4444' : (V.health < 45 ? '#f59e0b' : '#22c55e');
+  c.fillRect(fx + 5, fy + 6, 14, 4); // lampu status filter
+
+  // 8. Ikan 2D semi-realistis ringan
+  for (i = 0; i < fishes.length; i++) drawFish2D(c, fishes[i]);
+
+  // 9. Pelet pakan
+  if (pellets.length) {
+    c.fillStyle = '#fbbf24';
+    c.beginPath();
+    for (i = 0; i < pellets.length; i++) {
+      var p = pellets[i];
+      c.moveTo(p.x + 2.6, p.y); c.arc(p.x, p.y, 2.6, 0, TAU);
+    }
+    c.fill();
+  }
+
+  // 10. Gelembung aerator (batch 1 stroke)
+  if (bubbles.length) {
+    c.strokeStyle = 'rgba(200, 240, 255, 0.55)';
+    c.lineWidth = 1;
+    c.beginPath();
+    for (i = 0; i < bubbles.length; i++) {
+      var b = bubbles[i];
+      c.moveTo(b.x + b.r, b.y); c.arc(b.x, b.y, b.r, 0, TAU);
+    }
+    c.stroke();
+  }
+
+  // 11. Garis permukaan air + gelombang halus
+  c.strokeStyle = 'rgba(186, 230, 253, 0.85)';
+  c.lineWidth = 2;
+  c.beginPath();
+  for (var px = x; px <= x + w; px += 24) {
+    var wy = sY + Math.sin(px * 0.02 + t * 2.2) * 2;
+    if (px === x) c.moveTo(px, wy); else c.lineTo(px, wy);
+  }
+  c.stroke();
+
+  // 12. 3 Sensor Fisik di Akuarium (HC-SR04, DS18B20, Turbidity)
+  drawSensors(c, t, sY);
+
+  // 13. Bingkai kaca akuarium + kap lampu LED atas
+  c.fillStyle = '#14202b';
+  c.fillRect(x - 2, y - 10, w + 4, 12);
+  c.fillStyle = '#bae6fd';
+  c.fillRect(x + w * 0.08, y, w * 0.84, 2); // strip lampu LED
+  c.strokeStyle = '#1e3244';
+  c.lineWidth = 3;
+  c.strokeRect(x, y, w, h);
+}
+
+function loop(now) {
+  requestAnimationFrame(loop);
+  if (document.hidden) return;
+  if (now - lastDraw < 32) return; // Cap ~30 FPS -> sangat hemat baterai & CPU HP
+  var dt = Math.min(0.05, (now - lastDraw) / 1000 || 0.033);
+  lastDraw = now;
+  var k = 1 - Math.exp(-dt * 2.2);
+  V.level += (T.level - V.level) * k;
+  V.clarity += (T.clarity - V.clarity) * k;
+  V.residue += (T.residue - V.residue) * k;
+  V.health += (T.health - V.health) * k;
+  var t = (now - t0) / 1000;
+  updateSim(dt, t);
+  drawAquarium(t);
+}
+
+/* =============================================================================
+   7. EVENT WIRING & START
+============================================================================= */
+function toggleSide(side, show) {
+  var p = $('panel-' + side), btn = $('btn-' + side), ws = $('workspace');
+  var open = (show !== undefined) ? show : p.classList.contains('hidden');
+  p.classList.toggle('hidden', !open);
+  btn.classList.toggle('active', open);
+  ws.classList.toggle('no-' + side, !open);
+  resize();
+}
+
+$('btn-close-left').addEventListener('click', function () { toggleSide('left', false); });
+$('btn-left').addEventListener('click', function () { toggleSide('left'); });
+$('btn-close-right').addEventListener('click', function () { toggleSide('right', false); });
+$('btn-right').addEventListener('click', function () { toggleSide('right'); });
+$('btn-feed').addEventListener('click', triggerFeed);
+$('btn-feed-ai').addEventListener('click', triggerFeed);
+$('btn-demo').addEventListener('click', function () { setDemo(!DEMO.on); });
+$('btn-close-demo').addEventListener('click', function () { setDemo(false); });
+Array.prototype.forEach.call(document.querySelectorAll('#demo-bar .pr'), function (b) {
+  b.addEventListener('click', function () { applyPreset(b.dataset.preset); });
+});
+window.addEventListener('keydown', function (e) {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+  var key = e.key.toLowerCase();
+  if (key === 'f') triggerFeed();
+  else if (key === 'd') setDemo(!DEMO.on);
+});
+var rzT = null;
+window.addEventListener('resize', function () { clearTimeout(rzT); rzT = setTimeout(resize, 120); });
+
+resize();
+deriveMood();
+updateHUD();
+setConn(false);
+requestAnimationFrame(loop);
+pollData();
+</script>
+</body>
+</html>
